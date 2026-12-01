@@ -87,6 +87,7 @@ def helpMessage() {
 
     General options:
       --outdir [path]               Output directory                                [default: results]
+      --email [str]                 Address for the run-completion email            [default: none, no email]
       --help                        Show this message and exit
     ===================================================================
     """.stripIndent()
