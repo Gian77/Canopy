@@ -54,4 +54,5 @@ exec "${CONDA_ENV}/bin/nextflow" run "${PROJECT_DIR}/main.nf" \
     --verify_blast true \
     --fcs_screen true \
     --final_assembly "${FINAL_ASSEMBLY:-medaka}" \
+    ${CANOPY_EMAIL:+--email "$CANOPY_EMAIL"} \
     -resume

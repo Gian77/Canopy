@@ -42,6 +42,7 @@ run_sample() {
         --verify_blast true \
         --fcs_screen true \
         --final_assembly "${FINAL_ASSEMBLY:-medaka}" \
+        ${CANOPY_EMAIL:+--email "$CANOPY_EMAIL"} \
         -resume
     echo "=== Finished ${sample} ==="
 }

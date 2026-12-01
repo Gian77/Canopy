@@ -392,6 +392,9 @@ OUTDIR_SUFFIX=_v5 condor_submit pipeline.condor
 
 # Continue with the purged genome instead of the Medaka genome
 FINAL_ASSEMBLY=purge condor_submit pipeline.condor
+
+# Email each sample's completion to this address (passed as --email); no email without it
+CANOPY_EMAIL=you@example.org condor_submit pipeline.condor
 ```
 
 The launchers contain paths and sample names specific to our setup. Before using them elsewhere, update:
@@ -524,18 +527,42 @@ A contig stays in the genome for review if it has an unresolved FCS-GX call or K
 with an FCS-GX call also stays, and the count is reported.
 
 FCS-adaptor hits are trimmed from contig ends in both genome versions, and the AGP is rebuilt so scaffold
-gaps stay 100 bp. A hit more than 1 kb from a contig end stops the run, because it could mark a chimeric
-join that trimming would not fix. `+` in sequence names becomes `plus`, because NCBI and FCS do not accept
-it.
+gaps stay 100 bp. A hit more than 1 kb from both ends of a contig (`--max-end-dist` in
+`bin/canopy_write_genomes.py`) is cut out instead: the contig is split there, the pieces are named `<contig>_split<N>` and joined by a 100 bp gap. Each cut is
+recorded in the `internal_cut_bp` column of `<sample>_adapter_trims.tsv` and counted as
+`adapter_internal_cuts` and `adapter_internal_bases_cut` in `<sample>_ncbi_screen.txt`. `+` in sequence names
+becomes `plus`, because NCBI and FCS do not accept it.
 
 `screen_status=PASS` in the report means the last FCS-GX and FCS-adaptor screens of the final genome have no
 hits. `organelle_screen_status` is the same for the chloroplast and mitochondria, screened together; organelle
 hits are only reported, so a `CHECK` there needs handling by hand. Neither is a complete NCBI submission check:
 see [Known limitations](#known-limitations).
 
+## What has been tested
+
+Full runs with the default settings (hifiasm nuclear assembly, Medaka, all three organelle assemblers, every
+screening step):
+
+| Genome | Reads | Result |
+|---|---|---|
+| Five *Sorghum bicolor* lines | R10.4.1, Q14–15, 12–28x | BUSCO `poales_odb10` 97.8–98.9% complete, contig N50 0.09–1.47 Mb, genome fraction 84–94% against BTx623 (a different cultivar); all pass FCS-GX and FCS-adaptor |
+| *Arabidopsis thaliana* Col-0 (ERR17796145) | R10.4.1, Q22, ~105x | BUSCO `brassicales_odb10` 99.9%, genome fraction 99.2% against TAIR10, contig N50 2.19 Mb, nothing removed as contamination |
+| Tomato Heinz 1706 (ERR13372749) | R10.4.1, Q18.5, ~70x | BUSCO `solanales_odb10` 94.1%, genome fraction 95.3% against SL4.0, contig N50 0.36 Mb; chloroplast one circular contig, mitochondrion in 27 pieces |
+
+`--read_trimming fastplong` was used for Col-0 and tomato; Dorado for sorghum.
+
+**hifiasm needs R10-quality reads.** On two public datasets with lower-quality reads (mean Q10–11, probably R9.4.1:
+sorghum BTx623 SRR28982498 and *Populus davidiana* SRR36540131), hifiasm `--ont` assemblies covered only 0.5% and
+19% of their reference genomes. For reads like these use `--nuclear_assembler flye`.
+
+**Not yet run on real data**, only checked to start correctly with `-preview`: `--nuclear_assembler flye`,
+`--organelle_assembler flye` or `oatk` on their own, `--read_trimming none`, `--final_assembly purge`,
+`--run_hapdup`, and runs without `--fcs_screen` or `--flag_contaminants`. Check the first run of any of these
+closely.
+
 ## Using Canopy on another species
 
-Canopy has only been tested on sorghum. For another plant, check at least these:
+Canopy has been run on sorghum, Arabidopsis and tomato (see above). For another plant, check at least these:
 
 | Setting | Why |
 |---|---|
@@ -547,7 +574,7 @@ Canopy has only been tested on sorghum. For another plant, check at least these:
 | `--fungal_refs` | The defaults are the two fungi found in these samples: *Rhizopus delemar* (GCF_000149305.1) and *Aspergillus niger* (GCF_000002855.4) |
 | `--medaka_model` | Must match your chemistry and basecaller |
 | Flye organelle sizes | The 150 kb and 500 kb estimates are set in `modules/assembly.nf` |
-| `notification.to` in `nextflow.config` | Address that receives run completion emails |
+| `--email` | Address that receives the run-completion email; none is sent without it |
 
 ## Sequencing chemistry (input data)
 
