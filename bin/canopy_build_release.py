@@ -2,6 +2,7 @@
 """Assemble one self-contained release directory from finished Canopy runs.
 
   <release>/README.md                how to use and interpret the release (--readme)
+  <release>/README.html              the same, as a web page in the style of the reports
   <release>/summary_all_samples.tsv  one row per genome
   <release>/MANIFEST.sha256          checksums of every file
   <release>/<sample>/genome/         final and flagged nuclear genomes, AGPs, organelles
@@ -162,6 +163,7 @@ with open(os.path.join(a.release, "summary_all_samples.tsv"), "w", newline="") a
 
 if a.readme:
     shutil.copy2(a.readme, os.path.join(a.release, "README.md"))
+    report_to_html(os.path.join(a.release, "README.md"))
 
 manifest = os.path.join(a.release, "MANIFEST.sha256")
 with open(manifest, "w") as fh:

@@ -11,6 +11,8 @@ work/
 # ---- Pipeline outputs ----
 results/
 results_*/
+release_*/
+results_release_v6
 
 # ---- Cluster run logs ----
 condor_logs/
